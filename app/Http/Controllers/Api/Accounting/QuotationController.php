@@ -106,6 +106,7 @@ class QuotationController extends Controller
             'round_total'            => 'nullable|boolean',
             'items'                  => 'required|array|min:1',
             'items.*.description'    => 'required|string|max:500',
+            'items.*.note'           => 'nullable|string|max:1000',
             'items.*.hsn_code'       => 'nullable|string|max:20',
             'items.*.product_id'     => 'nullable|integer|exists:products,id',
             'items.*.quantity'       => 'required|numeric|min:0.01',
@@ -137,6 +138,7 @@ class QuotationController extends Controller
 
                 $itemsData[] = [
                     'description' => $item['description'],
+                    'note'        => $item['note'] ?? null,
                     'hsn_code'    => $item['hsn_code'] ?? null,
                     'product_id'  => $item['product_id'] ?? null,
                     'quantity'    => $item['quantity'],
@@ -222,6 +224,7 @@ class QuotationController extends Controller
             'round_total'            => 'nullable|boolean',
             'items'                  => 'sometimes|required|array|min:1',
             'items.*.description'    => 'required|string|max:500',
+            'items.*.note'           => 'nullable|string|max:1000',
             'items.*.hsn_code'       => 'nullable|string|max:20',
             'items.*.product_id'     => 'nullable|integer|exists:products,id',
             'items.*.quantity'       => 'required|numeric|min:0.01',
@@ -254,6 +257,7 @@ class QuotationController extends Controller
 
                     $itemsData[] = [
                         'description' => $item['description'],
+                        'note'        => $item['note'] ?? null,
                         'hsn_code'    => $item['hsn_code'] ?? null,
                         'product_id'  => $item['product_id'] ?? null,
                         'quantity'    => $item['quantity'],
@@ -432,6 +436,7 @@ class QuotationController extends Controller
                 InvoiceItem::create([
                     'invoice_id'  => $invoice->id,
                     'description' => $qItem->description,
+                    'note'        => $qItem->note,
                     'hsn_code'    => $qItem->hsn_code,
                     'product_id'  => $qItem->product_id,
                     'quantity'    => $qItem->quantity,
@@ -508,6 +513,7 @@ class QuotationController extends Controller
                 ProformaInvoiceItem::create([
                     'proforma_invoice_id' => $proforma->id,
                     'description'         => $qItem->description,
+                    'note'                => $qItem->note,
                     'hsn_code'            => $qItem->hsn_code,
                     'product_id'          => $qItem->product_id,
                     'quantity'            => $qItem->quantity,

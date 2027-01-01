@@ -22,6 +22,7 @@
     table.items th, table.items td { border: 1px solid #bbb; padding: 6px 8px; text-align: right; font-size: 10px; }
     table.items th { background: #f4f4f4; text-transform: uppercase; font-size: 9px; text-align: center; }
     table.items td.desc { text-align: left; font-weight: bold; color: #222; }
+    table.items td.desc .line-note { margin-top: 3px; font-size: 9.5px; color: #222; }
     table.items td.hsn { text-align: center; font-family: 'DejaVu Sans Mono', monospace; font-size: 9px; }
     table.items td.sno { text-align: center; color: #888; }
     table.totals-row { width: 100%; border-collapse: collapse; border: 1px solid #bbb; border-top: none; }
@@ -126,7 +127,7 @@
             @foreach($quotation->items as $i => $item)
             <tr>
                 <td class="sno">{{ $i + 1 }}</td>
-                <td class="desc">{{ $item->description }}</td>
+                <td class="desc">{{ $item->description }}@if(filled($item->note))<div class="line-note">{!! nl2br(e($item->note)) !!}</div>@endif</td>
                 <td class="hsn">{{ $item->hsn_code ?? '—' }}</td>
                 <td>{{ number_format($item->quantity, 2) }}</td>
                 <td>{{ number_format($item->unit_price, 2) }}</td>

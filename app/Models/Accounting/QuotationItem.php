@@ -12,7 +12,7 @@ class QuotationItem extends Model
     protected $table = 'quotation_items';
 
     protected $fillable = [
-        'quotation_id', 'description', 'hsn_code', 'product_id', 'quantity', 'unit_price',
+        'quotation_id', 'description', 'note', 'hsn_code', 'product_id', 'quantity', 'unit_price',
         'discount', 'tax_rate', 'tax_amount', 'total',
     ];
 

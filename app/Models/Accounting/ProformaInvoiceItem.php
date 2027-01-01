@@ -12,7 +12,7 @@ class ProformaInvoiceItem extends Model
     protected $table = 'proforma_invoice_items';
 
     protected $fillable = [
-        'proforma_invoice_id', 'description', 'hsn_code', 'product_id',
+        'proforma_invoice_id', 'description', 'note', 'hsn_code', 'product_id',
         'quantity', 'unit_price', 'discount', 'tax_rate', 'tax_amount', 'total',
     ];
 
