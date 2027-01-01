@@ -1,8 +1,23 @@
 FIN360 BACKEND — MANUAL DEPLOYMENT
-Release 2.4.2
+Release 2.5.0
 ==============================================================================
 
-What 2.4.2 adds (no database migrations):
+What 2.5.0 adds (1 new database migration, no data changes):
+  * A note on each invoice line, printed in bold under the item's description
+    on every invoice template and in the PDF: serial numbers, batch numbers,
+    warranty terms, "computer not included" and so on. Line breaks are kept.
+    New/Edit Invoice > "+ Add note" under an item; the invoice page's item
+    editor has a note box too.
+  * Line notes can still be changed once an invoice is paid or cancelled
+    (amounts stay locked). Changing only a note posts no journal entry.
+  * Deploy this backend and run migrate BEFORE the new frontend goes live
+    (Cloudflare builds it as soon as it is pushed). An older backend
+    silently drops the notes: users would type them and lose them.
+  * Coming from 2.4.0, 2.4.1 or 2.4.2: steps 1-3, 6 and 7 below are enough;
+    migrate reports only 2027_01_01_000001_add_note_to_invoice_items. Coming
+    from anything older: follow every step, including the 2.4.0 notes below.
+
+What 2.4.2 added (no database migrations):
   * New invoice template "GST per item on letterhead": the GST per item format
     printed on the full-page letterhead (Settings > Invoice Template; uses the
     letterhead already uploaded there, or upload an A4 PDF/image).
@@ -12,9 +27,6 @@ What 2.4.2 adds (no database migrations):
   * Only one backend file changes (the template list). Deploy it BEFORE the
     new frontend is relied on: until then, saving "GST per item on
     letterhead" is refused as invalid.
-  * Coming from 2.4.0 or 2.4.1: steps 1-3 and 6 below are enough; migrate
-    reports "Nothing to migrate". Coming from anything older: follow every
-    step, including the 2.4.0 notes below.
 
 What 2.4.1 added (no database migrations):
   * New invoice template "GST per item": the Classic GST grid with Total, Dis
@@ -90,9 +102,9 @@ What 2.1.0 added (on top of 2.0.0, the Lead CRM -> Fin360 conversion):
     product pictures and an editable Terms & Conditions page.
 
 If the server is still on the old Lead CRM version, this one release takes
-it straight to 2.4.2 — follow every step below.
+it straight to 2.5.0 — follow every step below.
 
-Package:  fin360-backend-2.4.2.zip
+Package:  fin360-backend-2.5.0.zip
 Server:   cPanel, PHP 8.1+ (production runs 8.1), MySQL 5.7+ / MariaDB 10.4+
 Layout:   the document root is the PROJECT ROOT (the folder containing .env,
           artisan, app/, public/). The root index.php + .htaccess forward
@@ -144,7 +156,7 @@ Before updating, open this in a private browser window:
 ------------------------------------------------------------------------------
 3. UPLOAD AND EXTRACT
 ------------------------------------------------------------------------------
-  a) File Manager > open the backend folder > Upload fin360-backend-2.4.2.zip
+  a) File Manager > open the backend folder > Upload fin360-backend-2.5.0.zip
   b) Select the zip > Extract > into the SAME folder. Allow overwriting.
   c) Delete the zip afterwards.
 
@@ -207,9 +219,10 @@ With Terminal (cPanel > Advanced > Terminal), in the backend folder:
 (storage:link may say the link already exists — that's fine. Uploaded
 product pictures and quotation letterhead images are served through it.)
 
-Expected output of migrate. From the old Lead CRM version you get all eight;
-from 2.0.0 only the last five; from 2.1.0 the last two; from 2.3.0 the last
-two as well (2.2.0 and 2.3.0 had no migrations):
+Expected output of migrate. From the old Lead CRM version you get all nine;
+from 2.0.0 only the last six; from 2.1.0, 2.2.0 or 2.3.0 the last three;
+from 2.4.x only the last one (2.2.0, 2.3.0, 2.4.1 and 2.4.2 had no
+migrations):
 
     Migrated: 2026_10_26_000001_remove_crm_permissions
     Migrated: 2026_10_26_000002_make_accounting_settings_company_wide
@@ -219,6 +232,7 @@ two as well (2.2.0 and 2.3.0 had no migrations):
     Migrated: 2026_10_30_000001_add_credit_notes_and_payment_accounts
     Migrated: 2026_11_04_000001_add_round_off_to_documents
     Migrated: 2026_11_04_000002_convert_product_prices_to_exclude_gst
+    Migrated: 2027_01_01_000001_add_note_to_invoice_items
 
 No Terminal? Use a one-time cron job instead:
   cPanel > Cron Jobs > add a job running every minute with this command
@@ -233,7 +247,7 @@ No Terminal? Use a one-time cron job instead:
 7. VERIFY
 ------------------------------------------------------------------------------
   [ ] https://leadcrm.peoplenex.online/api
-        -> {"app":"Fin360 API","status":"running","version":"2.4.2",...}
+        -> {"app":"Fin360 API","status":"running","version":"2.5.0",...}
   [ ] https://leadcrm.peoplenex.online/.env                     -> 403
   [ ] https://leadcrm.peoplenex.online/storage/logs/laravel.log -> 403
   [ ] https://leadcrm.peoplenex.online/composer.json            -> 403
@@ -268,6 +282,11 @@ No Terminal? Use a one-time cron job instead:
       GST % / Amount columns and a TOTAL row.
   [ ] An unpaid invoice > Edit: change a quantity > Save. The invoice and its
       Accounting Entry panel follow; Journal Entries shows a JE-ADJ-INV entry.
+  [ ] New invoice > "+ Add note" under an item > type two lines (e.g.
+      "Main Unit: EL26120065" and "Trolley: TL2612262") > Create. The preview
+      and the downloaded PDF show both lines in bold under the description.
+  [ ] A paid invoice > Edit: change that note > Save. The preview shows the
+      new note; no new JE-ADJ-INV entry appears.
 
 
 ------------------------------------------------------------------------------
@@ -360,6 +379,10 @@ WHAT THE MIGRATIONS CHANGE IN THE DATABASE
    Sets every product to 5% GST and divides its price by 1.05. The old prices
    are saved to storage/app/backups/product-prices-before-gst-correction.csv
    first; rolling this migration back restores them.
+
+9. add_note_to_invoice_items
+   Adds a note column (text, empty by default) to invoice lines. No data
+   changes; existing invoices print exactly as before.
 
 The roles seeder adds the Finance Manager, Accountant and Viewer roles and
 refreshes the Super Admin / Admin permission lists. Existing roles and users

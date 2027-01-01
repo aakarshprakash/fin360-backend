@@ -24,6 +24,7 @@ class InvoiceController extends Controller
     private LedgerPostingService $ledger;
     private const ITEM_RULES = [
         'items.*.description'=> 'required|string|max:500',
+        'items.*.note'       => 'nullable|string|max:1000',
         'items.*.hsn_code'   => 'nullable|string|max:20',
         'items.*.product_id' => 'nullable|integer|exists:products,id',
         'items.*.quantity'   => 'required|numeric|min:0.01',
@@ -183,6 +184,10 @@ class InvoiceController extends Controller
             'status'        => 'nullable|string|in:draft,pending,paid,overdue,cancelled',
             'round_total'   => 'nullable|boolean',
             'items'         => 'sometimes|required|array|min:1',
+            // Line notes alone, for invoices whose items are locked
+            'item_notes'        => 'nullable|array',
+            'item_notes.*.id'   => 'required|integer',
+            'item_notes.*.note' => 'nullable|string|max:1000',
         ], self::ITEM_RULES));
 
         if (!empty($validated['status']) && ($problem = $this->statusProblem($invoice, $validated['status']))) {
@@ -198,14 +203,20 @@ class InvoiceController extends Controller
         // Totals follow the lines; the discount only changes together with them
         $documentDiscount = $validated['discount'] ?? 0;
         $newItems = $validated['items'] ?? null;
+        $itemNotes = $validated['item_notes'] ?? null;
         // Keep rounding as it was unless the form says otherwise
         $roundTotal = (bool) ($validated['round_total'] ?? ((float) $invoice->round_off != 0));
-        unset($validated['discount'], $validated['items'], $validated['round_total']);
+        unset($validated['discount'], $validated['items'], $validated['item_notes'], $validated['round_total']);
 
-        DB::transaction(function () use ($invoice, $validated, $newItems, $documentDiscount, $roundTotal) {
+        DB::transaction(function () use ($invoice, $validated, $newItems, $itemNotes, $documentDiscount, $roundTotal) {
             $invoice->update($validated);
             if ($newItems !== null) {
                 $this->replaceItems($invoice, $newItems, $documentDiscount, $roundTotal);
+            } elseif ($itemNotes !== null) {
+                // A note changes no amount, so it stays editable after payment
+                foreach ($itemNotes as $line) {
+                    $invoice->items()->whereKey($line['id'])->update(['note' => $line['note'] ?? null]);
+                }
             }
         });
 
@@ -287,6 +298,7 @@ class InvoiceController extends Controller
 
             $itemsData[] = [
                 'description' => $item['description'],
+                'note'        => $item['note'] ?? null,
                 'hsn_code'    => $item['hsn_code'] ?? null,
                 'product_id'  => $item['product_id'] ?? null,
                 'quantity'    => $item['quantity'],
